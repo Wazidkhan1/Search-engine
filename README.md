@@ -126,6 +126,89 @@ App runs at `http://localhost:5173`.
 2. Submit a URL (e.g. `https://example.com`)
 3. Search for content on the landing page
 
+### Windows setup with local PostgreSQL
+
+Run these commands from the cloned repository folder. Use Node.js 24 or newer
+for the optional system certificate command below.
+
+1. Open SQL Shell (psql), connect to your local server using your PostgreSQL
+   username and installation password, and create the app's database:
+
+   ```sql
+   CREATE DATABASE searchsphere;
+   ```
+
+   If the database already exists, use it without recreating it.
+
+2. In PowerShell, install the backend dependencies and create its configuration
+   file only if it does not already exist:
+
+   ```powershell
+   cd backend
+   npm.cmd install
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+
+   Edit `backend/.env` with your own local connection details:
+
+   ```dotenv
+   DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@127.0.0.1:5432/searchsphere
+   NODE_ENV=development
+   PORT=5000
+   CORS_ORIGIN=http://localhost:5173
+   ```
+
+   Replace `YOUR_PASSWORD` with your actual password. URL-encode special
+   characters in it, such as `@` as `%40`, `#` as `%23`, and `%` as `%25`.
+   Local PostgreSQL usually does not need `sslmode=require`.
+   Set `JWT_SECRET` to a random value of at least 16 characters. You can generate
+   a value with:
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   Keep `.env` private; commit only the placeholder `.env.example` file.
+   Leave email provider credentials empty for local development to print
+   verification codes in the backend terminal.
+
+3. Create the tables and start the backend:
+
+   ```powershell
+   npm.cmd run migrate
+   npm.cmd run dev
+   ```
+
+   If crawling fails with a certificate verification error such as
+   `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, stop the backend with Ctrl+C and use:
+
+   ```powershell
+   npm.cmd run dev:system-ca
+   ```
+
+   This command uses the operating system's trusted certificates while keeping
+   HTTPS certificate verification enabled. It requires Node.js 24 or newer.
+
+4. In a second PowerShell terminal, starting from the repository folder, run:
+
+   ```powershell
+   cd frontend
+   npm.cmd install
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   npm.cmd run dev
+   ```
+
+5. Open `http://localhost:5000/api/health`. A working database and schema return
+   `"success": true`. Open the application at `http://localhost:5173`, select
+   **Index Website**, and submit a public HTML page before searching.
+
+   The backend's root URL (`http://localhost:5000/`) returns **Route not found**;
+   use `/api/health` to check it. If port 5173 refuses connections, check that
+   the frontend terminal is still running and use the URL Vite prints.
+
+The database contents and PostgreSQL installation settings stay on your
+computer. Cloning this repository does not copy your database or credentials.
+
 ## API Endpoints
 
 ### Search
